@@ -16,8 +16,9 @@
 //! within a time budget: a panic fails the test, and so does a spin.
 
 use std::{
-    fs::{File, create_dir_all, write},
+    fs::{File, OpenOptions, create_dir_all, write},
     io::Read as _,
+    os::unix::fs::FileExt as _,
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
@@ -1212,32 +1213,50 @@ fn mutations_of_a_real_binary_never_panic_or_spin() {
     let structural = original.len().min(8192);
     let entropy = urandom(ROUNDS * 8);
 
+    // `/bin/ls` can be a multi-megabyte multicall binary (uutils coreutils on Ubuntu
+    // 26.04), so the whole file is written once and each round rewrites only the
+    // prefix it mutated. Copying it 2000 times took CI past the wall-clock budget.
     let dir = tempdir().expect("temp dir");
-    let path = dir.path().join("mutant");
+    let full = dir.path().join("mutant");
+    let short = dir.path().join("truncated");
+    write(&full, &original).expect("write mutant");
+    let in_place = OpenOptions::new()
+        .write(true)
+        .open(&full)
+        .expect("open mutant");
     let mut accepted = 0usize;
     let mut rejected = 0usize;
     let started = Instant::now();
 
     for round in 0..ROUNDS {
-        let mut bytes = original.clone();
+        let mut prefix = original[..structural].to_vec();
         for step in 0..3 {
             let index = round * 8 + step * 2;
             let position =
                 ((usize::from(entropy[index]) << 8) | usize::from(entropy[index + 1])) % structural;
-            bytes[position] ^= entropy[index + 1] | 1;
+            prefix[position] ^= entropy[index + 1] | 1;
         }
-        if round % 7 == 0 {
-            let cut = (usize::from(entropy[round * 8 + 7]) * 512).min(bytes.len());
-            bytes.truncate(cut);
-        }
-        write(&path, &bytes).expect("write mutant");
+        let path = if round % 7 == 0 {
+            let cut = (usize::from(entropy[round * 8 + 7]) * 512).min(original.len());
+            let mut bytes = prefix[..cut.min(structural)].to_vec();
+            if cut > structural {
+                bytes.extend_from_slice(&original[structural..cut]);
+            }
+            write(&short, &bytes).expect("write truncated mutant");
+            &short
+        } else {
+            in_place
+                .write_all_at(&prefix, 0)
+                .expect("write mutant prefix");
+            &full
+        };
 
         let round_started = Instant::now();
-        match elf::analyse(&path) {
+        match elf::analyse(path) {
             Ok(_) => accepted += 1,
             Err(_) => rejected += 1,
         }
-        let _ = elf::needed_libraries(&path);
+        let _ = elf::needed_libraries(path);
         assert!(
             round_started.elapsed() < BUDGET,
             "mutant {round} took {:?}",
