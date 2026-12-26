@@ -644,28 +644,6 @@ impl Screen {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exhausted_task_ids_do_not_reuse_the_last_id() {
-        let progress = Progress::silent();
-        progress.lock().next_id = u32::MAX - 1;
-
-        let parent = progress.task("parent");
-        assert!(parent.is_live());
-
-        let child = parent.child("child");
-        assert!(!child.is_live());
-        child.set_message("ignored");
-
-        assert_eq!(progress.snapshot().len(), 1);
-        parent.set_message("still usable");
-        assert!(progress.snapshot()[0].contains("still usable"));
-    }
-}
-
 /// A single line of the region, owned by whoever is doing the work.
 ///
 /// Dropping it removes the line, along with any lines opened under it.
@@ -876,5 +854,27 @@ fn format_elapsed(elapsed: Duration) -> String {
         format!("{:.1}s", elapsed.as_secs_f64())
     } else {
         format!("{}m{:02}s", seconds / 60, seconds % 60)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exhausted_task_ids_do_not_reuse_the_last_id() {
+        let progress = Progress::silent();
+        progress.lock().next_id = u32::MAX - 1;
+
+        let parent = progress.task("parent");
+        assert!(parent.is_live());
+
+        let child = parent.child("child");
+        assert!(!child.is_live());
+        child.set_message("ignored");
+
+        assert_eq!(progress.snapshot().len(), 1);
+        parent.set_message("still usable");
+        assert!(progress.snapshot()[0].contains("still usable"));
     }
 }
