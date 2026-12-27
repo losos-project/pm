@@ -50,6 +50,7 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository &&
         github.event.workflow_run.head_branch == github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 40
     # One publisher per commit or tag, so a re-run cannot delete the draft
     # another run of it is still uploading to. Other commits' nightlies make
@@ -82,6 +83,8 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
       # Same toolchain rule as ci.yml: Cargo.toml sets edition = "2024", which an
       # older stable cannot parse, so update rather than trusting the image pin.
+      - name: Install build tools
+        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gh nixpkgs#jq
       - id: toolchain
         run: |
           set -euo pipefail
@@ -148,6 +151,7 @@ jobs:
   cadences:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 20
     # A dispatched check and the scheduled one would publish the same tags;
     # one waits. A newer waiting one replacing it does the same work.

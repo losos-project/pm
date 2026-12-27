@@ -32,6 +32,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 60
     # Only for the push without LOCKFILE_UPDATE_TOKEN.
     permissions:
@@ -47,6 +48,8 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
 
       # Today's stable cargo resolves each lock, as CI builds with.
+      - name: Install toolchain
+        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#nodejs
       - name: Update the lockfiles
         run: |
           summary=$RUNNER_TEMP/summary.md
