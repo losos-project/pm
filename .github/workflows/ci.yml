@@ -55,6 +55,7 @@ jobs:
   # required check reads as passed. If this job fails, they run anyway.
   changes:
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.changes.outputs.code }}
@@ -72,6 +73,7 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -80,6 +82,11 @@ jobs:
       # Cargo.toml sets edition = "2024", which an older stable cannot parse,
       # and the failure for that is a manifest error rather than anything that
       # points at the toolchain.
+      - name: Install build tools
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
       - id: toolchain
         run: |
           set -euo pipefail
@@ -121,9 +128,15 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Install build tools
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
       - id: toolchain
         run: |
           set -euo pipefail
