@@ -84,7 +84,10 @@ jobs:
       # Same toolchain rule as ci.yml: Cargo.toml sets edition = "2024", which an
       # older stable cannot parse, so update rather than trusting the image pin.
       - name: Install build tools
-        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gh nixpkgs#jq
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gh nixpkgs#jq
       - id: toolchain
         run: |
           set -euo pipefail
