@@ -58,19 +58,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Rust toolchain
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af #@v1
-        with:
-          profile: minimal
-          toolchain: stable
-          components: clippy
-          # build.rs compiles pm's bundled plugins and test fixtures to WebAssembly.
-          # This input takes one target triple; the second is added below.
-          target: wasm32-unknown-unknown
-          override: true
-
-      - name: Add the wasip2 target
-        run: rustup target add wasm32-wasip2
-
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
+          nix profile add nixpkgs#rustup nixpkgs#gcc
+          rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown --target wasm32-wasip2
+          rustup default stable
       - name: Install required cargo
         run: cargo install clippy-sarif sarif-fmt
 
