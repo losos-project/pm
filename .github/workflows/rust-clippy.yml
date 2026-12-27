@@ -28,6 +28,7 @@ jobs:
   # As in ci.yml: a change that cannot affect the code is not analysed again.
   changes:
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -47,6 +48,7 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     permissions:
       contents: read
       security-events: write
