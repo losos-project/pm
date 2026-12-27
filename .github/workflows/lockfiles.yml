@@ -49,7 +49,10 @@ jobs:
 
       # Today's stable cargo resolves each lock, as CI builds with.
       - name: Install toolchain
-        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#nodejs
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#nodejs
       - name: Update the lockfiles
         run: |
           summary=$RUNNER_TEMP/summary.md

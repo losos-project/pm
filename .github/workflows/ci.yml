@@ -83,7 +83,10 @@ jobs:
       # and the failure for that is a manifest error rather than anything that
       # points at the toolchain.
       - name: Install build tools
-        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
       - id: toolchain
         run: |
           set -euo pipefail
@@ -130,7 +133,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
+        run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#gnumake
       - id: toolchain
         run: |
           set -euo pipefail
