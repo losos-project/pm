@@ -167,6 +167,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/release
+      - name: Install gh
+        run: nix profile add nixpkgs#gh
       - name: cut the releases that are due
         env:
           GH_TOKEN: ${{ github.token }}
