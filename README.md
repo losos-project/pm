@@ -451,9 +451,15 @@ is set. Libraries (`.a`, `.so`, `.so.N`) remain library entrypoints without
 executable bits. Non-executable systemd units, desktop entries, icons, headers
 and configuration files remain in the archive but are not offered as programs.
 
-pm is not yet a system package installer or image composer. Dependencies are
-bundled as nested archives, not automatically merged into a build sysroot or
-runtime root. An image builder must preserve the complete required payload
+What pm doesn't do yet. The change that finishes a point ticks it and leaves it
+here:
+
+- [ ] Install a package into the running system.
+- [ ] Compose a system image.
+- [ ] Merge dependencies into a build sysroot or runtime root. They are bundled as
+      nested archives.
+
+An image builder must preserve the complete required payload
 (including `/etc` and `/var`, not only `/usr`), handle file conflicts and symlinks,
 and keep build-only pkg-config prefix rewrites out of the final image. Service
 activation, sysusers, presets, architecture-aware image manifests and transactional
